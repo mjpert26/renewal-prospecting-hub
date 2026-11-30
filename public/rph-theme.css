@@ -292,3 +292,8 @@ html.rph-density-compact td.note { white-space: nowrap; overflow: hidden; text-o
 html.rph-density-comfy td { padding-top: 13px; padding-bottom: 13px; font-size: 13.5px; }
 html.rph-density-comfy th { padding-top: 12px; padding-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) { html.rph-theme aside.rph-side { transition: none; } }
+
+.rph-sf-status { margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid #edf0f4; font-size: 11.5px; color: #6b7686; display: flex; gap: 6px; align-items: center; }
+.rph-sf-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c3ccd8; flex-shrink: 0; }
+.rph-sf-status[data-state="on"]::before { background: #2fbf71; }
+.rph-sf-status[data-state="warn"]::before { background: #f2c14e; }
