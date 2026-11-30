@@ -155,6 +155,8 @@ Setup → External Client App Manager → Renewal Prospecting Hub:
 sf org assign permset -o prod -n Renewal_Prospecting_Hub_Access -b <username>
 ```
 
+**Opening records as Salesforce tabs:** inside the Renewals HQ tab, clicking an account opens it as a Salesforce workspace tab instead of a new browser tab. `public/rph-sf.js` sends the record Id to the hosting Visualforce page, which calls `sforce.one.navigateToSObject`. The Visualforce page source is in `salesforce/pages/Renewals_HQ.page`; it only accepts messages from `https://renewal-prospecting-hub.vercel.app` and only Salesforce Ids. Ctrl, Cmd or Shift-click still opens a browser tab. On the standalone link, or if the Visualforce page has not been updated, links open in a new browser tab as before.
+
 **Salesforce tab (Renewals HQ):** a Lightning App Page named **Renewals HQ** (one region) contains the standard Canvas App component pointing at the app's API name, height 1400 px, border hidden. It is activated as a Lightning tab in the Renewals Lightning app and made visible through the renewal profiles or the permission set.
 
 ### 2. Vercel
@@ -221,6 +223,8 @@ public/rph-runtime.js   Browser adapter that replaces the claude.ai runtime
 public/rph-theme.*      Renewals HQ theme layer (header, navigation, sidebar, row size)
 public/rph-fx.*         Renewals HQ effects layer (animations, command palette)
 public/rph-grid.js      Column and row resizing for tables
+public/rph-sf.js        Opens Salesforce records as Salesforce tabs when running inside Salesforce
+salesforce/pages/       Renewals_HQ Visualforce page (hosts the Canvas app inside Salesforce)
 public/brand/           Logo files
 api/                    Vercel serverless functions (auth, Canvas, SOQL proxy, storage)
 lib/                    Session, Salesforce and storage helpers

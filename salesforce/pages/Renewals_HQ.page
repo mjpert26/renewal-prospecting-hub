@@ -1,0 +1,23 @@
+<apex:page showHeader="false" sidebar="false" standardStylesheets="false">
+    <apex:canvasApp developerName="Renewal_Prospecting_Hub" width="100%" height="1400px" scrolling="auto" border="0"/>
+    <script>
+        (function () {
+            /* Opens Salesforce records clicked in Renewals HQ as Salesforce tabs. */
+            var APP = "https://renewal-prospecting-hub.vercel.app";
+            window.addEventListener("message", function (e) {
+                if (e.origin !== APP || !e.data || typeof e.data !== "object") return;
+                if (e.data.type === "rph.ping") {
+                    e.source.postMessage({ type: "rph.pong" }, APP);
+                    return;
+                }
+                if (e.data.type === "rph.openRecord" && /^[a-zA-Z0-9]{15,18}$/.test(e.data.id)) {
+                    if (window.sforce && sforce.one) {
+                        sforce.one.navigateToSObject(e.data.id);
+                    } else {
+                        window.open("/" + e.data.id, "_blank");
+                    }
+                }
+            });
+        })();
+    </script>
+</apex:page>
