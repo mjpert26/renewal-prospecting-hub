@@ -14,14 +14,19 @@ export default async function handler(req, res) {
     res.statusCode = 401;
     return res.json({ code: "needs_reauth", message: "Sign in with Salesforce." });
   }
-  const { soql, limit } = req.body || {};
-  if (typeof soql !== "string" || soql.length > 20000) {
+  const { soql, limit, cursor, next } = req.body || {};
+  if (next !== undefined && typeof next !== "string") {
+    res.statusCode = 400;
+    return res.json({ code: "tool_error", message: "Invalid continuation." });
+  }
+  if (!next && (typeof soql !== "string" || soql.length > 20000)) {
     res.statusCode = 400;
     return res.json({ code: "tool_error", message: "Missing or oversized query." });
   }
   const n = Math.min(Math.max(parseInt(limit, 10) || 200, 1), MAX_LIMIT);
   try {
-    const out = await query(s, soql, n, res);
+    const out = await query(s, soql, n, res, { cursor: !!cursor, next: next || null });
+    res.setHeader("Server-Timing", `sf;dur=${out.ms}`);
     res.json(out);
   } catch (e) {
     if (e instanceof SfError) {

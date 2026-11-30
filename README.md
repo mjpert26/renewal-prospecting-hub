@@ -121,9 +121,15 @@ The prototype's "Viewing as" selector is locked to the signed-in Salesforce user
 | `/api/auth/logout` | Ends the session. |
 | `/api/canvas` | Salesforce Canvas signed-request entry point. |
 | `/api/me` | Signed-in user identity. |
-| `/api/soql` | Read-only SOQL proxy. |
+| `/api/soql` | Read-only SOQL proxy. Accepts `{soql, limit}`; `{soql, limit, cursor: true}` also returns `next`, Salesforce's query locator, and `{next, limit}` continues from it. Responses include a `Server-Timing` header and `ms` (time spent in Salesforce). |
 | `/api/db` | Saved lists and Hitlist storage. |
 | `/api/health` | Storage health check for signed-in users (connection type and whether it answers; no secrets). |
+
+### Query speed
+
+The Prospecting Hub loads accounts in pages of 500 using `... AND Id > '<last id>' ORDER BY Id`, which makes Salesforce run the full query again for every page. The runtime adapter (`public/rph-runtime.js`) recognises this pattern: the first page requests a Salesforce query locator, later pages continue from the locator instead of re-running the query, and the next page is fetched in the background while the current one renders. Results are identical. If a locator has expired (Salesforce keeps them for about 15 minutes) or anything does not match, the original query runs instead.
+
+Recent query timings are kept in the browser as `window.__rphTimings`. Setting `localStorage.setItem("rph.debug", "1")` also logs each query to the console.
 
 ### Known limitations
 

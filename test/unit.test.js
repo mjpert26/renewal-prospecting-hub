@@ -98,3 +98,12 @@ test("theme never overrides eligibility row shading", async () => {
     }
   }
 });
+
+test("query continuation only accepts Salesforce query locator paths", async () => {
+  const { query } = await import("../lib/salesforce.js");
+  const session = { at: "t", inst: "https://example.my.salesforce.com" };
+  for (const bad of ["https://evil.example/x", "/services/data/v62.0/sobjects/Account", "/services/data/v62.0/query/../../x", "//evil.example/services/data/v62.0/query/01g"]) {
+    await assert.rejects(query(session, "", 500, null, { next: bad }), /Invalid continuation/);
+  }
+  await assert.rejects(query(session, "DELETE FROM Account", 10, null), /Only SELECT/);
+});

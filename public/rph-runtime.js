@@ -47,9 +47,66 @@
   };
 
   // ---- mcp (Salesforce) ----
+  // The Prospecting Hub pages through results with "... AND Id > '<last id>' ORDER BY Id", which makes
+  // Salesforce run the whole query again for every page. Instead, the first page asks Salesforce for a
+  // query locator; later pages continue from it (no re-run), and the next page is fetched in the
+  // background while the current one renders. Any mismatch or expired locator falls back to the
+  // original query, so results are always the same.
+  const KEYSET = /(?: AND |WHERE )Id > '([a-zA-Z0-9]{15,18})'(?= ORDER BY Id$)/;
+  let pager = null; // { base, lastId, next, ahead: Promise|null }
+  window.__rphTimings = [];
+
+  function note(kind, ms, sfMs, n) {
+    const t = { kind, ms: Math.round(ms), sf: sfMs, rows: n, at: new Date().toISOString() };
+    window.__rphTimings.push(t);
+    if (window.__rphTimings.length > 50) window.__rphTimings.shift();
+    if (window.localStorage && localStorage.getItem("rph.debug")) console.info("[Renewals HQ] " + kind, t);
+  }
+
+  async function sf(body, kind) {
+    const t0 = performance.now();
+    const j = await api("POST", "/api/soql", body);
+    note(kind, performance.now() - t0, j.ms, (j.records || []).length);
+    return j;
+  }
+
+  function prefetch(state, limit) {
+    if (!state.next) { state.ahead = null; return; }
+    state.ahead = sf({ next: state.next, limit }, "continue").catch((e) => ({ error: e }));
+  }
+
   const mcp = {
     async callTool(_server, _tool, args) {
-      const j = await api("POST", "/api/soql", { soql: args.soql, limit: args.limit });
+      const soql = String(args.soql || ""), limit = args.limit;
+      const m = soql.match(KEYSET);
+      const base = m ? soql.replace(KEYSET, "") : soql;
+      const pageable = /ORDER BY Id$/.test(soql);
+
+      // Later page of a query we already hold a locator for.
+      if (m && pager && pager.base === base && pager.lastId === m[1]) {
+        const state = pager;
+        if (!state.next) return { payload: { records: [] } };
+        const j = state.ahead ? await state.ahead : await sf({ next: state.next, limit }, "continue").catch((e) => ({ error: e }));
+        if (!j.error && pager === state) {
+          const recs = j.records || [];
+          state.next = j.next || null;
+          state.lastId = recs.length ? recs[recs.length - 1].Id : state.lastId;
+          prefetch(state, limit);
+          return { payload: { records: recs } };
+        }
+        pager = null; // fall through to a normal query
+      }
+
+      // First page of a pageable query: ask for a locator and start fetching page two right away.
+      if (pageable && !m) {
+        const j = await sf({ soql, limit, cursor: true }, "query");
+        const recs = j.records || [];
+        pager = { base, lastId: recs.length ? recs[recs.length - 1].Id : null, next: j.next || null, ahead: null };
+        prefetch(pager, limit);
+        return { payload: { records: recs } };
+      }
+
+      const j = await sf({ soql, limit }, m ? "query (keyset)" : "query");
       return { payload: { records: j.records } };
     },
   };
