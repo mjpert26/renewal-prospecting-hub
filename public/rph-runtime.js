@@ -34,7 +34,7 @@
       signIn();
       throw { code: "needs_reauth", message: "Sign in with Salesforce." };
     }
-    if (!r.ok) throw { code: j.code || "tool_error", message: j.message || j.error || "HTTP " + r.status };
+    if (!r.ok) throw { code: j.code || "tool_error", message: j.message || j.error || "HTTP " + r.status, status: r.status };
     return j;
   }
 
@@ -62,16 +62,60 @@
     return { docs: docs.map((d) => ({ id: d.id, exists: true, data: () => d.data })) };
   }
 
-  async function refresh(path) {
+  // Storage that is missing or refuses access is reported to the page (which then keeps data in the
+  // browser). Anything else, such as a dropped connection or a slow response, is retried quietly so a
+  // brief hiccup never switches people to browser-only saving.
+  const permanent = (e) => e && (e.status === 503 || e.status === 403 || e.status === 404 || e.status === 400);
+
+  async function refresh(path, attempt) {
     const entry = subs.get(path);
     if (!entry || !entry.listeners.size) return;
     try {
       const j = await api("GET", "/api/db?path=" + encodeURIComponent(path));
+      entry.ok = true;
       const snap = snapshot(j.docs);
       entry.listeners.forEach((l) => l.next(snap));
+      if (!entry.migrated) { entry.migrated = true; migrateLocalHits(path, j.docs); }
     } catch (e) {
-      entry.listeners.forEach((l) => l.error && l.error(e));
+      if (permanent(e)) {
+        console.error("Renewals HQ storage unavailable:", e.message);
+        entry.listeners.forEach((l) => l.error && l.error(e));
+      } else if (!entry.ok && (attempt || 0) < 4) {
+        setTimeout(() => refresh(path, (attempt || 0) + 1), 1500 * Math.pow(2, attempt || 0));
+      }
     }
+  }
+
+  // Writes retry a few times before reporting failure to the page.
+  async function write(method, path, body) {
+    let last;
+    for (let i = 0; i < 4; i++) {
+      try { return await api(method, "/api/db?path=" + encodeURIComponent(path), body); }
+      catch (e) { last = e; if (permanent(e) || e.code === "needs_reauth") break; await new Promise((r) => setTimeout(r, 600 * Math.pow(2, i))); }
+    }
+    throw last;
+  }
+
+  // Hitlist entries saved in this browser while storage was unavailable are uploaded once it works.
+  // The browser copy is kept under a backup key, so nothing is deleted.
+  const HKEY = "rph_hits_v1";
+  async function migrateLocalHits(path, serverDocs) {
+    const m = /^hitlists\/([A-Za-z0-9]{15})\/items$/.exec(path);
+    if (!m) return;
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem(HKEY) || "{}") || {}; } catch (e) { return; }
+    const have = new Set(serverDocs.map((d) => d.id));
+    const todo = Object.keys(local).filter((acct) => /^[a-zA-Z0-9]{15,18}$/.test(acct) && !have.has("hit_" + acct) && local[acct]);
+    if (!todo.length) return;
+    let uploaded = 0;
+    for (const acct of todo) {
+      try { await write("PUT", path + "/hit_" + acct, local[acct]); uploaded++; } catch (e) { break; }
+    }
+    if (uploaded === todo.length) {
+      try { localStorage.setItem(HKEY + "_uploaded", localStorage.getItem(HKEY)); localStorage.removeItem(HKEY); } catch (e) { /* ignore */ }
+      try { await write("PUT", "hitlists/" + m[1], { owner: m[1], count: have.size + uploaded, updatedAt: new Date().toISOString() }); } catch (e) { /* ignore */ }
+    }
+    refresh(path);
   }
 
   function collection(path) {
@@ -108,11 +152,11 @@
       path,
       collection: (name) => collection(path + "/" + name),
       async set(data) {
-        await api("PUT", "/api/db?path=" + encodeURIComponent(path), data);
+        await write("PUT", path, data);
         refresh(parentOf(path));
       },
       async delete() {
-        await api("DELETE", "/api/db?path=" + encodeURIComponent(path));
+        await write("DELETE", path);
         refresh(parentOf(path));
       },
     };

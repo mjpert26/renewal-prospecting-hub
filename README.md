@@ -123,12 +123,14 @@ The prototype's "Viewing as" selector is locked to the signed-in Salesforce user
 | `/api/me` | Signed-in user identity. |
 | `/api/soql` | Read-only SOQL proxy. |
 | `/api/db` | Saved lists and Hitlist storage. |
+| `/api/health` | Storage health check for signed-in users (connection type and whether it answers; no secrets). |
 
 ### Known limitations
 
 - **Record visibility:** Salesforce sharing is the security boundary. Every query runs as the signed-in user, so the app can never return a record that user cannot already see in Salesforce. Organization-wide defaults for Account, Opportunity and Lead are Private, and no renewal profile has View All Data, so visibility is determined by role hierarchy and sharing rules. The page's book filter only narrows results further for convenience. To change what a rep can see, change Salesforce sharing rules, not the app.
 - **Safari inside Salesforce:** the embedded Renewals HQ tab relies on partitioned third-party cookies, which Chrome and Edge support. Safari users should use the standalone link.
 - **Storage refresh:** saved lists and Hitlists refresh every 20 seconds and immediately after the viewer's own changes, rather than in real time.
+- **Storage outages:** if storage is not configured or refuses access, the page keeps saved lists and Hitlist changes in the viewer's browser and says so. Temporary errors are retried and do not trigger this. When storage works again, browser-saved lists and Hitlist entries are uploaded automatically the next time that browser opens the app (the browser copy of the Hitlist is kept under `rph_hits_v1_uploaded`).
 
 ## Deployment
 
@@ -162,7 +164,7 @@ sf org assign permset -o prod -n Renewal_Prospecting_Hub_Access -b <username>
 ### 2. Vercel
 
 1. Import this repository as a new Vercel project (framework preset: Other; no build command).
-2. Storage → Marketplace → add **Upstash Redis** and connect it to the project. This sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+2. Storage → add a Redis database (Upstash for Redis, or any Marketplace Redis provider) and connect it to the project for Production (and Preview if used). The app accepts either the Upstash REST variables (`KV_REST_API_URL` + `KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) or a connection string (`REDIS_URL` or `KV_URL`). After connecting, redeploy and open `/api/health` while signed in: it must report `"reachable": true`.
 3. Set the remaining environment variables (see `.env.example`):
 
 | Variable | Value |
