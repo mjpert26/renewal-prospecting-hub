@@ -86,7 +86,7 @@ test("theme never overrides eligibility row shading", async () => {
   const fs = await import("node:fs");
   const page = fs.readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
   for (const c of ["row-green", "row-yellow", "row-red"]) assert.ok(page.includes(`tr.${c} td{background`), `page still defines ${c}`);
-  for (const f of ["rph-theme.css", "rph-fx.css"]) {
+  for (const f of (await import("node:fs")).readdirSync(new URL("../public/", import.meta.url)).filter((x) => x.endsWith(".css"))) {
     const css = fs.readFileSync(new URL(`../public/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     // Any rule that sets a td background on table rows must exclude the eligibility classes.
     for (const rule of css.match(/[^{}]*\btr\b[^{}]*\btd\b[^{}]*\{[^}]*background[^}]*\}/g) || []) {
