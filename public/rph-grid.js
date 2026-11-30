@@ -52,9 +52,19 @@
   }
 
   // ---------- wrap cell contents ----------
+  // A cell counts as wrapped when, ignoring the column grip, its only child is one .rph-cell.
+  // (Header cells also hold the grip; not ignoring it made headers re-wrap themselves endlessly.)
+  function isWrapped(c) {
+    let wrapper = 0, other = 0;
+    c.childNodes.forEach((n) => {
+      if (n.nodeType === 1 && n.classList.contains("rph-col-grip")) return;
+      if (n.nodeType === 1 && n.classList.contains("rph-cell")) wrapper++;
+      else if (n.nodeType !== 8) other++; // anything else (text or elements) still needs wrapping
+    });
+    return wrapper === 1 && other === 0;
+  }
   function wrapCell(c) {
-    const only = c.childNodes.length === 1 && c.firstChild.nodeType === 1 && c.firstChild.classList.contains("rph-cell");
-    if (only) return;
+    if (isWrapped(c)) { if (c.tagName === "TH") addGrip(c); return; }
     if (c.tagName === "TH" && !c.dataset.rphLabel) c.dataset.rphLabel = label(c);
     const w = document.createElement("div");
     w.className = "rph-cell";
