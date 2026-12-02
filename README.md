@@ -31,6 +31,7 @@ Month-to-date stats, using the same rules as the Renewal MTD performance report.
 - **Attribution:** closers by `Renewal_Closer__r.Name`; openers by `Renewal_Opener__r.Name`.
 - **Projections:** pace factor = business days in month ÷ business days elapsed (today counts as half elapsed). Applied to funded count and commission only.
 - **Team Lead view:** the same as the manager view, limited to the reps listed on the lead's team plus the lead's own deals (for example, Sam Zorfas: Drew Larsen, James Nunnery, Musyoka Mbithi, Juan Espiritu, Austin Brown, and Sam). The Closing Hub is limited the same way.
+- **Executives:** David Brown, Bryan Copius and Tom Forsberg are on the roster as Managers (all books), the same view as Mike Santos. Their emails must also be in `MANAGER_EMAILS`.
 - **Manager view:** closer-team totals, a ranked table of every rep sorted by commission, and a Closer Team Total row that counts closers only (openers are excluded to avoid double counting).
 
 Also shows a commission-by-day chart, a "Right now" card (approved-not-funded, contracts out/in, aging approvals, Hitlist follow-ups due), and the rep's funded deals for the month.

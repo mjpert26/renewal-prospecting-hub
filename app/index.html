@@ -595,6 +595,7 @@ const LENDERS = ["Alta", "BBIG", "Big Think Capital", "Bitty Advance", "Brian C"
 const ELIG = {"Backd": 50, "Britecap": 40, "Can Capital": 45, "Channel Partners": 50, "Credibly": 45, "Fora": 60, "Kapitus": 45, "Renewal - Kapitus": 45, "Libertas": 40, "Mulligan": 50, "PEAC": 50, "EF - PEAC": 50, "Rapid Finance": 50, "RTMI": 50, "Wall Funding": 50, "Byzfunder": 40, "Capitalize Group": 65, "Captap": 40, "Expansion Capital Group": 40, "Everest": 50, "Forward Financing": 50, "Fresh Funding": 45, "Fundworks": 40, "Good Funding": 60, "Greenbox": 50, "CAN - Greenbox": 50, "Kalamata": 50, "Likety": 50, "Pearl": 45, "Spartan Capital Group": 40, "Specialty Capital": 40, "Vox": 40, "BBIG": 50, "Bitty Advance": 60, "Renewal - Bitty": 60, "Capital Assist": 50, "CFG": 55, "Edge Capital": 40, "Elevate": 40, "LCF": 50, "Loot": 60, "Luminar Capital": 40, "Lynks Capital": 60, "One River": 50, "Torro MCA": 47, "Vader": 50, "Bizcap": 50, "CAN - 2m7": 50, "CAN - Bizfund": 50, "CAN - CanaCap": 55, "CAN - EFSA": 45, "CAN - Elect Capital": 40, "CAN - Fundfi": 40, "CAN - KM Capital": 50, "CAN - Merchant Growth": 30, "CAN - Sheaves Capital": 50};
 const PEOPLE = [
   {n:"Mike Santos", role:"Manager", book:"ALL"},
+  {n:"David Brown", role:"Manager", book:"ALL"},{n:"Bryan Copius", role:"Manager", book:"ALL"},{n:"Tom Forsberg", role:"Manager", book:"ALL"},
   {n:"Gerald Trovato", role:"Closer", book:"Book 1"},{n:"Joseph Krajewski", role:"Closer", book:"Book 1"},{n:"Drew Larsen", role:"Closer", book:"Book 1"},
   {n:"James Nunnery", role:"Closer", book:"Book 1"},{n:"Musyoka Mbithi", role:"Closer", book:"Book 1"},{n:"Sam Zorfas", role:"Team Lead", book:"ALL", closer:true, team:["Drew Larsen","James Nunnery","Musyoka Mbithi","Juan Espiritu","Austin Brown"]},
   {n:"Vito Ricca", role:"Closer", book:"Book 2"},{n:"Chris Henao", role:"Closer", book:"Book 2"},{n:"Austin Brown", role:"Closer", book:"Book 2"},
@@ -1107,9 +1108,17 @@ const stNum = s => (s||"").split(" ")[0];
 const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const clone = o => JSON.parse(JSON.stringify(o));
 function hitsFromLocal(){ try{ hits=JSON.parse(localStorage.getItem(HKEY)||"{}"); }catch(e){ hits={}; } afterHitsChange(); }
+// Update entries in place, so an open Hitlist panel keeps editing the same object (and the same
+// contact/marketing/log arrays) that gets saved. Replacing them lost every edit after the first save.
+function mergeHit(cur, fresh){
+  if(!cur || typeof cur!=="object") return fresh;
+  Object.keys(cur).forEach(k=>{ if(!(k in fresh)) delete cur[k]; });
+  Object.keys(fresh).forEach(k=>{ const v=fresh[k]; if(Array.isArray(v) && Array.isArray(cur[k])) cur[k].splice(0, cur[k].length, ...v); else cur[k]=v; });
+  return cur;
+}
 function onHitsSnapshot(docs){
   const next={};
-  docs.forEach(d=>{ const b=d.data(); if(b && b.acctId) next[b.acctId]=clone(b); });
+  docs.forEach(d=>{ const b=d.data(); if(b && b.acctId) next[b.acctId]=mergeHit(hits[b.acctId], clone(b)); });
   dirty.forEach(id=>{ if(hits[id]) next[id]=hits[id]; });   // keep edits still waiting to save
   hits=next; afterHitsChange();
 }
