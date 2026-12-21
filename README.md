@@ -17,7 +17,7 @@ The app has four tabs, in this order:
 | **Renewal Closing Hub** | Every deal the rep is working to close, from Underwriting through Sent to Operations. |
 | **Hitlist** | A private, per-rep follow-up tracker. Nothing on it is written to Salesforce. |
 
-URL hashes: `#dashboard` (default), `#prospecting`, `#closing`, `#hitlist`.
+URL hashes: `#dashboard` (default), `#prospecting`, `#closing`, `#hitlist`, `#scorecards`.
 
 ### Dashboard
 
@@ -68,6 +68,15 @@ Also shows a commission-by-day chart, a "Right now" card (approved-not-funded, c
 - **Rep view:** deals where the rep is the Renewal Closer, Renewal Opener, or opportunity owner.
 - **Manager view:** all deals with a renewal closer or opener, with closer and opener filters.
 - **Aging approvals:** Approved for 7+ days. Flagged and filterable.
+
+### Scorecards
+
+The marketing renewal rep scorecards that the n8n workflow **Marketing Renewal Rep Scorecards (Slack)** sends to each rep in Slack on weekdays at 9:45 AM and 4:45 PM ET.
+
+- After the Slack DMs are sent, the workflow's **Summarize Run** node posts the run to `POST /api/scorecards` with the `X-Scorecard-Key` header. The URL and key are set in the workflow's **Config** node (`hqUrl`, `hqKey`); the key must equal the `SCORECARD_KEY` environment variable. An empty `hqKey` turns the hookup off. Failures never affect the Slack DMs, and the owner's run summary reports the result.
+- The tab renders the same Slack Block Kit message each rep receives. Reps see only their own scorecard (matched by Salesforce user Id or email). Managers (`MANAGER_EMAILS`) see Closers and Openers leaderboards and can open any rep's scorecard.
+- The last 60 runs (about six weeks) are kept and can be chosen from the run picker. Runs expire after 60 days.
+- Implemented in `api/scorecards.js`, `public/rph-scorecards.js` and `public/rph-scorecards.css`.
 
 ### Hitlist
 
@@ -238,6 +247,7 @@ public/rph-theme.*      Renewals HQ theme layer (header, navigation, sidebar, ro
 public/rph-fx.*         Renewals HQ effects layer (animations, command palette)
 public/rph-grid.js      Column and row resizing for tables
 public/rph-plus.*       Upgrades layer (leaderboard, pipeline, loading placeholders, celebration)
+public/rph-scorecards.* Scorecards tab
 public/rph-sf.js        Opens Salesforce records as Salesforce tabs when running inside Salesforce
 salesforce/pages/       Renewals_HQ Visualforce page (hosts the Canvas app inside Salesforce)
 public/brand/           Logo files

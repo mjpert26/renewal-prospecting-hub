@@ -87,7 +87,7 @@
 
   function commands() {
     const list = [];
-    const views = [["navDash", "Dashboard"], ["navHub", "Renewal Prospecting Hub"], ["navClose", "Renewal Closing Hub"], ["navHit", "My Hitlist"]];
+    const views = [["navDash", "Dashboard"], ["navHub", "Renewal Prospecting Hub"], ["navClose", "Renewal Closing Hub"], ["navHit", "My Hitlist"], ["navScore", "Scorecards"]];
     views.forEach(([id, label]) => { if ($(id)) list.push({ group: "Go to", label, icon: ICON.go, run: () => $(id).click() }); });
     const presets = $("presets");
     if (presets) {

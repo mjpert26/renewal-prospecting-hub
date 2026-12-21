@@ -1,0 +1,51 @@
+/* Scorecards tab (rph-scorecards.js). */
+#scView { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#scView .sc-title { font-weight: 700; font-size: 14px; color: #1b2430; }
+.sc-scroll { flex: 1; overflow: auto; padding: 16px 20px 28px; }
+.sc-empty { margin: 40px auto; max-width: 520px; text-align: center; color: #6b7686; display: flex; flex-direction: column; gap: 6px; }
+.sc-empty b { color: #1b2430; font-size: 15px; }
+.sc-solo { max-width: 760px; margin: 0 auto; }
+.sc-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.3fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .sc-grid { grid-template-columns: 1fr; } }
+
+/* leaderboard */
+.sc-board { background: #fff; border: 1px solid rgb(15 39 66 / 0.08); border-radius: 16px; overflow: hidden; margin-bottom: 14px;
+  box-shadow: 0 1px 2px rgb(15 39 66 / 0.04), 0 8px 24px -18px rgb(15 39 66 / 0.25); }
+.sc-board-h { padding: 12px 16px; font-weight: 700; font-size: 13px; border-bottom: 1px solid #eef1f5; }
+.sc-board table { width: 100%; min-width: 0; border-collapse: collapse; }
+.sc-board th { position: static; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: #6b7686; padding: 8px 12px; text-align: left; background: #f7f9fc; cursor: default; }
+.sc-board td { padding: 9px 12px; border-bottom: 1px solid #f0f2f6; white-space: nowrap; }
+.sc-board .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sc-board tbody tr { cursor: pointer; }
+.sc-board tbody tr:not([class*="row-"]):hover td { background: #f5f9ff; }
+.sc-board tbody tr.on:not([class*="row-"]) td { background: #eef5ff; }
+.sc-board tbody tr.on td:first-child { box-shadow: inset 3px 0 0 #1068a8; }
+.sc-rank { width: 34px; text-align: center; font-size: 15px; color: #6b7686; }
+
+/* scorecard (Slack Block Kit) */
+.sc-card { position: relative; overflow: hidden; background: #fff; border: 1px solid rgb(15 39 66 / 0.08); border-radius: 16px; padding: 20px 22px;
+  box-shadow: 0 1px 2px rgb(15 39 66 / 0.04), 0 12px 30px -20px rgb(15 39 66 / 0.35); font-size: 13.5px; line-height: 1.5; color: #1b2430; }
+.sc-card::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(16 104 168 / 0.06), transparent 45%); }
+.sc-card:hover::before { opacity: 1; }
+.sc-h { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 8px; }
+.sc-sec { margin: 8px 0; }
+.sc-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+@media (max-width: 640px) { .sc-fields { grid-template-columns: repeat(2, 1fr); } }
+.sc-field { background: #f7f9fc; border: 1px solid #edf0f4; border-radius: 12px; padding: 10px 12px; font-size: 12px; color: #4a5566; }
+.sc-field-l, .sc-field-l b { font-weight: 600; color: #4a5566; }
+.sc-field-v { margin-top: 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: #1b2430; font-variant-numeric: tabular-nums; }
+.sc-hr { border: 0; border-top: 1px solid #edf0f4; margin: 14px 0; }
+.sc-ctx { font-size: 11.5px; color: #8a94a3; margin-top: 10px; }
+.sc-card a { color: #1068a8; text-decoration: none; font-weight: 500; }
+.sc-card a:hover { text-decoration: underline; }
+
+/* Five tabs: tighten tab spacing on laptop-width screens so "Scorecards" is not cut off. */
+@media (max-width: 1600px) {
+  html.rph-theme .topnav button, html.rph-theme .topnav button:first-child { padding: 7px 11px; font-size: 12.5px; gap: 6px; }
+}
+@media (max-width: 1366px) {
+  html.rph-theme .topnav .rph-ico { display: none; }
+  .rph-product, .rph-divider { display: none; }
+  .rph-cmd-trigger span, .rph-cmd-trigger kbd { display: none; }
+}
