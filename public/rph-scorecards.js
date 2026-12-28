@@ -3,7 +3,8 @@
  * "Marketing Renewal Rep Scorecards (Slack)" sends each weekday (9:45 AM and 4:45 PM ET).
  * The workflow also posts each run to /api/scorecards; this tab renders those same Slack
  * Block Kit messages. Reps see only their own scorecard; scorecard viewers (admins and SCORECARD_VIEWERS) see everyone's.
- * For scorecard viewers the tab follows the "Viewing as" picker. The server alone decides which scorecards are sent.
+ * When a scorecard viewer picks a rep in "Viewing as", the tab shows only that rep's scorecard, as the rep sees it.
+ * The server alone decides which scorecards are sent.
  */
 (function () {
   "use strict";
@@ -55,11 +56,11 @@
   // ---------- data ----------
   let state = { manager: false, runs: [], run: null, selected: null, loading: false, error: "" };
   // The rep chosen in "Viewing as", or null. `home` is the picker's value before anyone changes it.
-  let home = null, viewing = null, follow = false;
+  let home = null, viewing = null;
   const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
   function select() {
     const cards = (state.run && state.run.cards) || [];
-    if (follow && viewing) {
+    if (viewing) {
       const c = cards.find((x) => norm(x.rep) === norm(viewing));
       state.selected = c ? c.rep : null;
     } else if (!cards.some((c) => c.rep === state.selected)) state.selected = cards[0] ? cards[0].rep : null;
@@ -112,24 +113,29 @@
       box.innerHTML = '<div class="sc-empty"><b>No scorecard for you in this run</b>Scorecards cover marketing-assisted renewals for the reps on the scorecard list. Ask your manager if you think you should be on it.</div>';
       return;
     }
-    const missing = state.manager && follow && viewing && !state.selected;
+    const missing = state.manager && viewing && !state.selected;
     const card = missing ? null : cards.find((c) => c.rep === state.selected) || cards[0];
     const cardHtml = card
       ? '<article class="sc-card rph-spot">' + renderBlocks(card.blocks) + "</article>"
-      : '<div class="sc-empty"><b>No scorecard for ' + esc(viewing) + " in this run</b>Choose another run, or pick a rep from the list.</div>";
+      : '<div class="sc-empty"><b>No scorecard for ' + esc(viewing) + " in this run</b>Choose another run, or go back to all scorecards.</div>";
+    if (state.manager && viewing) {
+      box.innerHTML = '<div class="sc-solo"><div class="sc-viewing"><span>Viewing as <b>' + esc(viewing) + '</b></span><button type="button" id="scBack">Back to all scorecards</button></div>' + cardHtml + "</div>";
+      $("scBack").onclick = () => { const v = $("viewAs"); v.value = home; v.dispatchEvent(new Event("change", { bubbles: true })); };
+      return;
+    }
     if (!state.manager) { box.innerHTML = notice + '<div class="sc-solo">' + cardHtml + "</div>"; return; }
 
     const table = (role) => {
       const list = cards.filter((c) => c.role === role).sort((a, b) => (a.stats.rank || 99) - (b.stats.rank || 99));
       if (!list.length) return "";
       return '<div class="sc-board"><div class="sc-board-h">' + role + "s</div><table><thead><tr><th></th><th>Rep</th><th class=\"num\">Leads</th><th class=\"num\">Subs</th><th class=\"num\">Funded</th><th class=\"num\">Commission</th></tr></thead><tbody>" +
-        list.map((c) => '<tr data-rep="' + esc(c.rep) + '" class="' + (card && c.rep === card.rep ? "on" : "") + '" tabindex="0"><td class="sc-rank">' + medal(c.stats.rank) + "</td><td>" + esc(c.rep) + '</td><td class="num">' + c.stats.leads + '</td><td class="num">' + c.stats.subs + '</td><td class="num">' + c.stats.funded + '</td><td class="num">' + usd(c.stats.comm) + "</td></tr>").join("") +
+        list.map((c) => '<tr data-rep="' + esc(c.rep) + '" class="' + (c.rep === card.rep ? "on" : "") + '" tabindex="0"><td class="sc-rank">' + medal(c.stats.rank) + "</td><td>" + esc(c.rep) + '</td><td class="num">' + c.stats.leads + '</td><td class="num">' + c.stats.subs + '</td><td class="num">' + c.stats.funded + '</td><td class="num">' + usd(c.stats.comm) + "</td></tr>").join("") +
         "</tbody></table></div>";
     };
     box.innerHTML = '<div class="sc-grid"><div class="sc-side">' + table("Closer") + table("Opener") + "</div><div class=\"sc-main\">" + cardHtml + "</div></div>";
   }
 
-  function choose(rep) { follow = false; state.selected = rep; render(); }
+  function choose(rep) { state.selected = rep; render(); }
 
   function build() {
     const nav = document.querySelector(".topnav"), header = document.querySelector("header");
@@ -176,7 +182,6 @@
       (window.__rphReady || Promise.resolve()).then(() => { home = viewAs.value; });
       viewAs.addEventListener("change", () => {
         viewing = viewAs.value && viewAs.value !== home ? viewAs.value : null;
-        follow = !!viewing;
         select(); render();
       });
     }
