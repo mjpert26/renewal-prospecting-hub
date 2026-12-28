@@ -2,7 +2,7 @@
  * Scorecards tab. Shows the rep scorecards that the n8n workflow
  * "Marketing Renewal Rep Scorecards (Slack)" sends each weekday (9:45 AM and 4:45 PM ET).
  * The workflow also posts each run to /api/scorecards; this tab renders those same Slack
- * Block Kit messages. Reps see their own scorecard; managers see everyone's.
+ * Block Kit messages. Each user sees only their own scorecard.
  */
 (function () {
   "use strict";

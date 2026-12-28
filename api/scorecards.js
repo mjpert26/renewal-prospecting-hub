@@ -1,10 +1,10 @@
 // Rep scorecards.
 //   POST (from the n8n "Marketing Renewal Rep Scorecards (Slack)" workflow): stores one run of
 //        scorecards. Authenticated with the X-Scorecard-Key header, which must equal SCORECARD_KEY.
-//   GET  (signed-in users): returns the list of runs and one run's scorecards. Reps receive only
-//        their own scorecard; managers (MANAGER_EMAILS) receive everyone's.
+//   GET  (signed-in users): returns the list of runs and one run's scorecards. Every user,
+//        managers included, receives only their own scorecard.
 import crypto from "node:crypto";
-import { getSession, isManager, canonicalId } from "../lib/session.js";
+import { getSession, canonicalId } from "../lib/session.js";
 import { kv, AccessError } from "../lib/store.js";
 
 const RUNS = "sc:runs";
@@ -66,7 +66,6 @@ async function read(req, res) {
     res.statusCode = 401;
     return res.json({ code: "needs_reauth" });
   }
-  const manager = isManager(s);
   const runs = (await kv(["LRANGE", RUNS, "0", String(KEEP_RUNS - 1)])) || [];
   const wanted = req.query.run && RUN_ID.test(req.query.run) ? req.query.run : runs[0];
   let run = null;
@@ -74,11 +73,11 @@ async function read(req, res) {
     const raw = await kv(["GET", "sc:run:" + wanted]);
     if (raw) run = JSON.parse(raw);
   }
-  if (run && !manager) {
+  if (run) {
     const me = canonicalId(s.uid), email = String(s.email || "").toLowerCase();
     run.cards = run.cards.filter((c) => (c.repId && c.repId === me) || (email && c.email === email));
   }
-  res.json({ manager, runs, run });
+  res.json({ manager: false, runs, run });
 }
 
 export default async function handler(req, res) {

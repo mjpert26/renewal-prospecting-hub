@@ -55,8 +55,8 @@ test("stores a run and filters by viewer", async () => {
   assert.equal(other.body.run.cards.length, 0);
 
   const boss = await call("GET", { session: { uid: "005000000000777", email: "boss@example.com" } });
-  assert.equal(boss.body.manager, true);
-  assert.equal(boss.body.run.cards.length, 2);
+  assert.equal(boss.body.manager, false);
+  assert.equal(boss.body.run.cards.length, 0);
 
   assert.equal((await call("GET", {})).status, 401);
 });
