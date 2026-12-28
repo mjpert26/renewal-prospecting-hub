@@ -74,7 +74,7 @@ Also shows a commission-by-day chart, a "Right now" card (approved-not-funded, c
 The marketing renewal rep scorecards that the n8n workflow **Marketing Renewal Rep Scorecards (Slack)** sends to each rep in Slack on weekdays at 9:45 AM and 4:45 PM ET.
 
 - After the Slack DMs and the owner's summary, the workflow's **Summarize Run** node packages the run as `hqBody`, and the **Send to Renewals HQ** HTTP Request node posts it to `POST /api/scorecards`. That node uses an n8n Header Auth credential (header `X-Scorecard-Key`) whose value must equal the `SCORECARD_KEY` environment variable, and is set to continue on error, so HQ problems never affect the Slack DMs. Check that node's output in the n8n execution if the tab stops updating.
-- The tab renders the same Slack Block Kit message each rep receives. Every signed-in user, managers included, sees only their own scorecard (matched by Salesforce user Id or email).
+- The tab renders the same Slack Block Kit message each rep receives. Reps see only their own scorecard (matched by Salesforce user Id or email). Scorecard viewers see every scorecard and the Closers and Openers leaderboards: users on the Salesforce System Administrator profile (checked live) and the emails listed in the `SCORECARD_VIEWERS` environment variable (comma-separated). `MANAGER_EMAILS` does not affect scorecards.
 - The last 60 runs (about six weeks) are kept and can be chosen from the run picker. Runs expire after 60 days.
 - Implemented in `api/scorecards.js`, `public/rph-scorecards.js` and `public/rph-scorecards.css`.
 

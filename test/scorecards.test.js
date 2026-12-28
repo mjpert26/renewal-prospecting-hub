@@ -6,10 +6,17 @@ process.env.KV_REST_API_URL = "https://redis.test";
 process.env.KV_REST_API_TOKEN = "t";
 process.env.MANAGER_EMAILS = "boss@example.com";
 process.env.SCORECARD_KEY = "k".repeat(32);
+process.env.SCORECARD_VIEWERS = "viewer@x.com";
 
 // Minimal Redis REST stand-in: strings and lists.
 const strings = new Map(), lists = new Map();
+const profiles = { "005ADMIN0000001": "System Administrator", "005Vy00000TFdMv": "Renewals Rep" };
 globalThis.fetch = async (url, opts) => {
+  if (String(url).startsWith("https://sf.test/")) {
+    const id = (decodeURIComponent(String(url)).match(/Id = '(\w+)'/) || [])[1];
+    const records = profiles[id] ? [{ Profile: { Name: profiles[id] } }] : [];
+    return new Response(JSON.stringify({ totalSize: records.length, done: true, records }));
+  }
   const [cmd, key, ...a] = JSON.parse(opts.body);
   let result = null;
   if (cmd === "SET") { strings.set(key, a[0]); result = "OK"; }
@@ -26,7 +33,7 @@ const handler = (await import("../api/scorecards.js")).default;
 function call(method, { headers = {}, body, query = {}, session } = {}) {
   return new Promise((resolve) => {
     const req = { method, headers: { ...headers }, body, query };
-    if (session) req.headers.cookie = "rph_session=" + seal({ ...session, exp: Date.now() + 60000 });
+    if (session) req.headers.cookie = "rph_session=" + seal({ inst: "https://sf.test", at: "x", ...session, exp: Date.now() + 60000 });
     const res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k] = v; }, json(o) { resolve({ status: this.statusCode, body: o }); } };
     handler(req, res);
   });
@@ -57,6 +64,14 @@ test("stores a run and filters by viewer", async () => {
   const boss = await call("GET", { session: { uid: "005000000000777", email: "boss@example.com" } });
   assert.equal(boss.body.manager, false);
   assert.equal(boss.body.run.cards.length, 0);
+
+  const admin = await call("GET", { session: { uid: "005ADMIN0000001", email: "admin@x.com" } });
+  assert.equal(admin.body.manager, true);
+  assert.equal(admin.body.run.cards.length, 2);
+
+  const listed = await call("GET", { session: { uid: "005000000000666", email: "Viewer@x.com" } });
+  assert.equal(listed.body.manager, true);
+  assert.equal(listed.body.run.cards.length, 2);
 
   assert.equal((await call("GET", {})).status, 401);
 });

@@ -1,11 +1,13 @@
 // Rep scorecards.
 //   POST (from the n8n "Marketing Renewal Rep Scorecards (Slack)" workflow): stores one run of
 //        scorecards. Authenticated with the X-Scorecard-Key header, which must equal SCORECARD_KEY.
-//   GET  (signed-in users): returns the list of runs and one run's scorecards. Every user,
-//        managers included, receives only their own scorecard.
+//   GET  (signed-in users): returns the list of runs and one run's scorecards. Users receive only
+//        their own scorecard, except scorecard viewers, who receive everyone's: Salesforce users on
+//        the System Administrator profile and the emails listed in SCORECARD_VIEWERS.
 import crypto from "node:crypto";
 import { getSession, canonicalId } from "../lib/session.js";
 import { kv, AccessError } from "../lib/store.js";
+import { query } from "../lib/salesforce.js";
 
 const RUNS = "sc:runs";
 const KEEP_RUNS = 60;           // about six weeks of morning and end-of-day runs
@@ -60,12 +62,30 @@ async function receive(req, res) {
   res.json({ ok: true, runAt, stored: cards.length });
 }
 
+const ADMIN_PROFILES = ["system administrator"];
+
+// True when the user may see every rep's scorecard. The profile is read live from Salesforce with
+// the user's own token, so a profile change takes effect on the next visit.
+async function isScorecardViewer(s, res) {
+  const listed = (process.env.SCORECARD_VIEWERS || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (s.email && listed.includes(String(s.email).toLowerCase())) return true;
+  if (!/^[a-zA-Z0-9]{15}$/.test(s.uid || "")) return false;
+  try {
+    const out = await query(s, `SELECT Profile.Name FROM User WHERE Id = '${s.uid}' LIMIT 1`, 1, res);
+    const name = out.records && out.records[0] && out.records[0].Profile && out.records[0].Profile.Name;
+    return !!name && ADMIN_PROFILES.includes(String(name).toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 async function read(req, res) {
   const s = getSession(req);
   if (!s) {
     res.statusCode = 401;
     return res.json({ code: "needs_reauth" });
   }
+  const viewer = await isScorecardViewer(s, res);
   const runs = (await kv(["LRANGE", RUNS, "0", String(KEEP_RUNS - 1)])) || [];
   const wanted = req.query.run && RUN_ID.test(req.query.run) ? req.query.run : runs[0];
   let run = null;
@@ -73,11 +93,11 @@ async function read(req, res) {
     const raw = await kv(["GET", "sc:run:" + wanted]);
     if (raw) run = JSON.parse(raw);
   }
-  if (run) {
+  if (run && !viewer) {
     const me = canonicalId(s.uid), email = String(s.email || "").toLowerCase();
     run.cards = run.cards.filter((c) => (c.repId && c.repId === me) || (email && c.email === email));
   }
-  res.json({ manager: false, runs, run });
+  res.json({ manager: viewer, runs, run });
 }
 
 export default async function handler(req, res) {
