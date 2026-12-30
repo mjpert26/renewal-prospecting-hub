@@ -485,7 +485,7 @@
       </div>
     </div>
     <div class="dcard" id="dTeamCard" style="display:none">
-      <div class="dcard-h"><h3 id="dTeamTitle">Team month to date</h3><span class="hint">Sorted by commission · team total counts closers only</span></div>
+      <div class="dcard-h"><h3 id="dTeamTitle">Team month to date</h3><span class="hint" id="dTeamHint">Sorted by commission · team total counts closers only</span></div>
       <div class="tablewrap flat"><table id="dTeam"></table></div>
     </div>
     <div class="dcard" id="dDealsCard">
@@ -1655,22 +1655,52 @@ function drawDashChart(funded, P){
   box.appendChild(svg);
   $("dChartSub").textContent="Bars = commission funded that day · line = running total ("+money(cum[cum.length-1])+")";
 }
+// Team table sorting: click a column header to sort by it, click again to reverse.
+// The rank badge always shows the commission rank; the choice is remembered on this device.
+const TEAM_COLS=[
+  {h:"Renewal Rep", k:"name", v:r=>r.p.n},
+  {h:"Subs", k:"subs", v:r=>r.S.subs},
+  {h:"Appr.", k:"appr", v:r=>r.S.appr},
+  {h:"Funded", k:"funded", v:r=>r.S.funded},
+  {h:"Funded $", k:"fundedAmt", v:r=>r.S.fundedAmt},
+  {h:"Commission $", k:"comm", v:r=>r.S.comm},
+  {h:"Offer Rate", k:"offer", v:r=>r.S.subs?r.S.appr/r.S.subs:-1},
+  {h:"Close Rate", k:"close", v:r=>r.S.appr?r.S.funded/r.S.appr:-1},
+  {h:"Avg Deal", k:"avg", v:r=>r.S.funded?r.S.fundedAmt/r.S.funded:-1},
+  {h:"Proj. Commission", k:"proj", v:r=>r.S.comm},
+];
+let teamSort={k:"comm", d:-1}, teamLast=null;
+try{ const t=JSON.parse(localStorage.getItem("rph_team_sort")||"null"); if(t&&TEAM_COLS.some(c=>c.k===t.k)&&(t.d===1||t.d===-1)) teamSort=t; }catch(e){}
 function renderTeamTable(D, P){
+  teamLast={D,P};
   const team=leadTeam(D.who);
   const people=PEOPLE.filter(p=> team ? team.includes(p.n) : p.role!=="Manager"), rows=[];
   people.forEach(p=>{ const fld = isCloserP(p) ? "Renewal_Closer__r" : "Renewal_Opener__r";
     const S=statsOf(D.subs.filter(x=>x[fld]&&x[fld].Name===p.n), D.funded.filter(x=>x[fld]&&x[fld].Name===p.n));
     if(S.subs||S.funded) rows.push({p, S}); });
   rows.sort((a,b)=>b.S.comm-a.S.comm);
+  rows.forEach((r,i)=>r.rank=i+1);
+  const col=TEAM_COLS.find(c=>c.k===teamSort.k)||TEAM_COLS[5];
+  rows.sort((a,b)=>{ const x=col.v(a), y=col.v(b);
+    const c = typeof x==="string" ? x.localeCompare(y) : x-y;
+    return c ? c*teamSort.d : a.rank-b.rank; });
+  const hint=$("dTeamHint"); if(hint) hint.textContent="Sorted by "+col.h.replace(/ \$$/,"").toLowerCase()+(teamSort.d>0?" (low to high)":"")+" · click a column to sort · team total counts closers only";
   const T=$("dTeam"); T.textContent="";
-  const th=el("thead"), hr=el("tr"); ["Renewal Rep","Subs","Appr.","Funded","Funded $","Commission $","Offer Rate","Close Rate","Avg Deal","Proj. Commission"].forEach((x,i)=>hr.appendChild(el("th",i>0?"num":null,x))); th.appendChild(hr); T.appendChild(th);
+  const th=el("thead"), hr=el("tr");
+  TEAM_COLS.forEach((c,i)=>{ const h=el("th",i>0?"num":null,c.h); h.style.cursor="pointer"; h.title="Sort by "+c.h;
+    if(c.k===teamSort.k){ const a=el("span","arr",teamSort.d>0?"▲":"▼"); h.appendChild(a); }
+    h.onclick=()=>{ if(teamSort.k===c.k) teamSort.d*=-1; else teamSort={k:c.k, d:c.k==="name"?1:-1};
+      try{ localStorage.setItem("rph_team_sort", JSON.stringify(teamSort)); }catch(e){}
+      if(teamLast) renderTeamTable(teamLast.D, teamLast.P); };
+    hr.appendChild(h); });
+  th.appendChild(hr); T.appendChild(th);
   const tb=el("tbody");
-  const line=(name,S,rank,cls)=>{ const tr=el("tr",cls||null); const nc=el("td"); if(rank){ nc.appendChild(el("span","rk",String(rank))); } nc.appendChild(document.createTextNode(name)); tr.appendChild(nc);
+  const line=(name,S,rank,cls)=>{ const tr=el("tr",cls||null); const nc=el("td"); if(rank){ const b=el("span","rk",String(rank)); b.dataset.rank=String(rank); nc.appendChild(b); } nc.appendChild(document.createTextNode(name)); tr.appendChild(nc);
     [S.subs,S.appr,S.funded].forEach(v=>tr.appendChild(el("td","num",String(v))));
     tr.appendChild(el("td","num",money(S.fundedAmt))); tr.appendChild(el("td","num",money(S.comm)));
     tr.appendChild(el("td","num",pct(S.appr,S.subs))); tr.appendChild(el("td","num",pct(S.funded,S.appr)));
     tr.appendChild(el("td","num",S.funded?money(S.fundedAmt/S.funded):"—")); tr.appendChild(el("td","num",money(S.comm*P.factor))); tb.appendChild(tr); };
-  rows.forEach((r,i)=>line(r.p.n, r.S, i+1));
+  rows.forEach(r=>line(r.p.n, r.S, r.rank));
   const closers=new Set(people.filter(isCloserP).map(p=>p.n));
   const tot=statsOf(D.subs.filter(x=>x.Renewal_Closer__r&&closers.has(x.Renewal_Closer__r.Name)), D.funded.filter(x=>x.Renewal_Closer__r&&closers.has(x.Renewal_Closer__r.Name)));
   line("Closer Team Total", tot, null, "tot");

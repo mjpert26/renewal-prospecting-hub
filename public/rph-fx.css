@@ -159,9 +159,9 @@ html.rph-theme tr.tot td { background: linear-gradient(90deg, #f1f5fa, #f7f9fc);
 
 /* ---------- leaderboard medals ---------- */
 html.rph-theme .rk { width: 24px; height: 24px; background: #eef2f7; color: #4a5566; box-shadow: inset 0 0 0 1px rgb(15 39 66 / 0.08); }
-html.rph-theme tr:nth-child(1) > td .rk { background: linear-gradient(135deg, #ffe08a, #e9b730); color: #4a3300; box-shadow: 0 2px 8px -2px rgb(233 183 48 / 0.8); }
-html.rph-theme tr:nth-child(2) > td .rk { background: linear-gradient(135deg, #f1f4f8, #c3ccd8); color: #2d3747; }
-html.rph-theme tr:nth-child(3) > td .rk { background: linear-gradient(135deg, #f6c9a0, #c98a52); color: #3f2309; }
+html.rph-theme tr:nth-child(1) > td .rk:not([data-rank]), html.rph-theme td .rk[data-rank="1"] { background: linear-gradient(135deg, #ffe08a, #e9b730); color: #4a3300; box-shadow: 0 2px 8px -2px rgb(233 183 48 / 0.8); }
+html.rph-theme tr:nth-child(2) > td .rk:not([data-rank]), html.rph-theme td .rk[data-rank="2"] { background: linear-gradient(135deg, #f1f4f8, #c3ccd8); color: #2d3747; }
+html.rph-theme tr:nth-child(3) > td .rk:not([data-rank]), html.rph-theme td .rk[data-rank="3"] { background: linear-gradient(135deg, #f6c9a0, #c98a52); color: #3f2309; }
 
 /* ---------- view transitions ---------- */
 .rph-enter { animation: hq-view 0.4s var(--hq-ease) both; }
